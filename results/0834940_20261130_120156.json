@@ -1,0 +1,498 @@
+{
+ "candidate": "Adejumo",
+ "candidate_id": "0834940",
+ "started": "2026-11-30 12:01:56",
+ "finished": "2026-11-30 12:05:01",
+ "minutes_allowed": 20.0,
+ "minutes_used": 3.08,
+ "finish_reason": "submitted by candidate",
+ "score": 5,
+ "out_of": 15,
+ "answered": 9,
+ "questions": [
+  {
+   "number": 1,
+   "id": "q14",
+   "question": "In Scrum, what is the name of the fixed-length period in which a team completes a set of work?",
+   "chosen": "Sprint",
+   "correct_answer": "Sprint",
+   "correct": true,
+   "marked_for_review": false,
+   "seconds_on_question": 63.2
+  },
+  {
+   "number": 2,
+   "id": "q9",
+   "question": "What does the acronym API stand for?",
+   "chosen": "Application Programming Interface",
+   "correct_answer": "Application Programming Interface",
+   "correct": true,
+   "marked_for_review": false,
+   "seconds_on_question": 10.9
+  },
+  {
+   "number": 3,
+   "id": "q3",
+   "question": "Which SOLID principle says a class should have only one reason to change?",
+   "chosen": "Open/Closed Principle",
+   "correct_answer": "Single Responsibility Principle",
+   "correct": false,
+   "marked_for_review": false,
+   "seconds_on_question": 41.9
+  },
+  {
+   "number": 4,
+   "id": "q5",
+   "question": "What is the time complexity of binary search on a sorted array of n items?",
+   "chosen": "O(n log n)",
+   "correct_answer": "O(log n)",
+   "correct": false,
+   "marked_for_review": false,
+   "seconds_on_question": 13.0
+  },
+  {
+   "number": 5,
+   "id": "q4",
+   "question": "Which Git command creates a new branch and switches to it in one step?",
+   "chosen": "git checkout -b feature",
+   "correct_answer": "git checkout -b feature",
+   "correct": true,
+   "marked_for_review": false,
+   "seconds_on_question": 9.2
+  },
+  {
+   "number": 6,
+   "id": "q8",
+   "question": "Which data structure removes items in first-in, first-out (FIFO) order?",
+   "chosen": "Hash table",
+   "correct_answer": "Queue",
+   "correct": false,
+   "marked_for_review": false,
+   "seconds_on_question": 13.2
+  },
+  {
+   "number": 7,
+   "id": "q6",
+   "question": "Which SQL clause filters rows AFTER they have been grouped?",
+   "chosen": "HAVING",
+   "correct_answer": "HAVING",
+   "correct": true,
+   "marked_for_review": false,
+   "seconds_on_question": 13.2
+  },
+  {
+   "number": 8,
+   "id": "q11",
+   "question": "What is the value of 7 // 2 in Python?",
+   "chosen": "3.5",
+   "correct_answer": "3",
+   "correct": false,
+   "marked_for_review": false,
+   "seconds_on_question": 13.9
+  },
+  {
+   "number": 9,
+   "id": "q13",
+   "question": "Which protocol encrypts web traffic between a browser and a server?",
+   "chosen": "HTTPS",
+   "correct_answer": "HTTPS",
+   "correct": true,
+   "marked_for_review": false,
+   "seconds_on_question": 3.5
+  },
+  {
+   "number": 10,
+   "id": "q2",
+   "question": "What does len({1, 2, 2, 3}) return in Python?",
+   "chosen": null,
+   "correct_answer": "3",
+   "correct": false,
+   "marked_for_review": false,
+   "seconds_on_question": 3.0
+  },
+  {
+   "number": 11,
+   "id": "q1",
+   "question": "Which of these Python data types is immutable?",
+   "chosen": null,
+   "correct_answer": "tuple",
+   "correct": false,
+   "marked_for_review": false,
+   "seconds_on_question": 0.0
+  },
+  {
+   "number": 12,
+   "id": "q12",
+   "question": "Which attack inserts malicious SQL through an input field to change a database query?",
+   "chosen": null,
+   "correct_answer": "SQL injection",
+   "correct": false,
+   "marked_for_review": false,
+   "seconds_on_question": 0.0
+  },
+  {
+   "number": 13,
+   "id": "q7",
+   "question": "Which HTTP status code means the requested resource was not found?",
+   "chosen": null,
+   "correct_answer": "404",
+   "correct": false,
+   "marked_for_review": false,
+   "seconds_on_question": 0.0
+  },
+  {
+   "number": 14,
+   "id": "q15",
+   "question": "What is the main benefit of Python's `with` statement when working with files?",
+   "chosen": null,
+   "correct_answer": "It closes the file automatically, even if an error occurs",
+   "correct": false,
+   "marked_for_review": false,
+   "seconds_on_question": 0.0
+  },
+  {
+   "number": 15,
+   "id": "q10",
+   "question": "Which level of testing checks individual functions or classes in isolation?",
+   "chosen": null,
+   "correct_answer": "Unit testing",
+   "correct": false,
+   "marked_for_review": false,
+   "seconds_on_question": 0.0
+  }
+ ],
+ "gaze_calibration": {
+  "screen": [
+   1920,
+   1080
+  ],
+  "accuracy_px": 147.1,
+  "accuracy_fraction": 0.0668,
+  "cross_check_px": 174.1,
+  "good": true
+ },
+ "face_match": {
+  "enrolled": true,
+  "reference_pictures": 6,
+  "reference_consistency": 0.868,
+  "checks": 69,
+  "failed_checks": 0,
+  "last_score": 0.835,
+  "lowest_score": 0.534,
+  "threshold": 0.363,
+  "reference_snapshot": "20261130_120105_FACE_ENROLLED.jpg"
+ },
+ "flag_counts": {
+  "FACE_ENROLLED": 1,
+  "EYES_EXTREME_RIGHT": 15,
+  "LOOKING_RIGHT": 2,
+  "LOOKING_LEFT": 5,
+  "GAZE_OFF_SCREEN": 3,
+  "MULTIPLE_FACES": 1,
+  "LEFT_EYE_HIDDEN": 1,
+  "REPEATED_GLANCES": 2,
+  "EYES_CLOSED": 2,
+  "EYES_COVERED": 1
+ },
+ "flags": [
+  {
+   "time_s": 81.0,
+   "question": null,
+   "source": "system",
+   "name": "FACE_ENROLLED",
+   "detail": "reference made at the start",
+   "snapshot": "20261130_120105_FACE_ENROLLED.jpg"
+  },
+  {
+   "time_s": 7.4,
+   "question": 1,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.70 (0 = left corner, 1 = right corner)",
+   "seconds": 1.5,
+   "snapshot": "20261130_120203_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 11.9,
+   "question": 1,
+   "source": "camera",
+   "name": "LOOKING_RIGHT",
+   "detail": "",
+   "seconds": 3.2,
+   "snapshot": "20261130_120208_LOOKING_RIGHT.jpg"
+  },
+  {
+   "time_s": 17.3,
+   "question": 1,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.73 (0 = left corner, 1 = right corner)",
+   "seconds": 1.5,
+   "snapshot": "20261130_120213_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 18.8,
+   "question": 1,
+   "source": "camera",
+   "name": "LOOKING_LEFT",
+   "detail": "",
+   "seconds": 3.1,
+   "snapshot": "20261130_120215_LOOKING_LEFT.jpg"
+  },
+  {
+   "time_s": 21.1,
+   "question": 1,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.77 (0 = left corner, 1 = right corner)",
+   "seconds": 1.5,
+   "snapshot": "20261130_120217_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 27.4,
+   "question": 1,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.80 (0 = left corner, 1 = right corner)",
+   "seconds": 1.6,
+   "snapshot": "20261130_120223_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 28.9,
+   "question": 1,
+   "source": "camera",
+   "name": "LOOKING_LEFT",
+   "detail": "",
+   "seconds": 3.1,
+   "snapshot": "20261130_120225_LOOKING_LEFT.jpg"
+  },
+  {
+   "time_s": 30.8,
+   "question": 1,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.79 (0 = left corner, 1 = right corner)",
+   "seconds": 1.6,
+   "snapshot": "20261130_120227_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 32.8,
+   "question": 1,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.72 (0 = left corner, 1 = right corner)",
+   "seconds": 1.6,
+   "snapshot": "20261130_120229_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 40.0,
+   "question": 1,
+   "source": "camera",
+   "name": "LOOKING_LEFT",
+   "detail": "",
+   "seconds": 3.1,
+   "snapshot": "20261130_120236_LOOKING_LEFT.jpg"
+  },
+  {
+   "time_s": 41.0,
+   "question": 1,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.75 (0 = left corner, 1 = right corner)",
+   "seconds": 1.5,
+   "snapshot": "20261130_120237_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 45.8,
+   "question": 1,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.73 (0 = left corner, 1 = right corner)",
+   "seconds": 1.6,
+   "snapshot": "20261130_120242_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 53.6,
+   "question": 1,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.71 (0 = left corner, 1 = right corner)",
+   "seconds": 1.6,
+   "snapshot": "20261130_120250_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 71.0,
+   "question": 2,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.73 (0 = left corner, 1 = right corner)",
+   "seconds": 1.5,
+   "snapshot": "20261130_120307_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 71.3,
+   "question": 2,
+   "source": "camera",
+   "name": "GAZE_OFF_SCREEN",
+   "detail": "gaze at (2486, 120) px on a 1920x1080 screen",
+   "seconds": 2.1,
+   "snapshot": "20261130_120307_GAZE_OFF_SCREEN.jpg"
+  },
+  {
+   "time_s": 79.1,
+   "question": 3,
+   "source": "camera",
+   "name": "MULTIPLE_FACES",
+   "detail": "",
+   "seconds": 1.0,
+   "snapshot": "20261130_120315_MULTIPLE_FACES.jpg"
+  },
+  {
+   "time_s": 79.9,
+   "question": 3,
+   "source": "camera",
+   "name": "LOOKING_LEFT",
+   "detail": "",
+   "seconds": 3.1,
+   "snapshot": "20261130_120316_LOOKING_LEFT.jpg"
+  },
+  {
+   "time_s": 84.6,
+   "question": 3,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.77 (0 = left corner, 1 = right corner)",
+   "seconds": 1.6,
+   "snapshot": "20261130_120321_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 87.0,
+   "question": 3,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.73 (0 = left corner, 1 = right corner)",
+   "seconds": 1.5,
+   "snapshot": "20261130_120323_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 94.5,
+   "question": 3,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.72 (0 = left corner, 1 = right corner)",
+   "seconds": 1.5,
+   "snapshot": "20261130_120330_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 98.9,
+   "question": 3,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.76 (0 = left corner, 1 = right corner)",
+   "seconds": 1.5,
+   "snapshot": "20261130_120335_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 115.7,
+   "question": 3,
+   "source": "camera",
+   "name": "LEFT_EYE_HIDDEN",
+   "detail": "left eye looks covered: image detail 0.41 against 0.79 for an uncovered eye",
+   "seconds": 1.5,
+   "snapshot": "20261130_120352_LEFT_EYE_HIDDEN.jpg"
+  },
+  {
+   "time_s": 120.8,
+   "question": 4,
+   "source": "camera",
+   "name": "LOOKING_LEFT",
+   "detail": "",
+   "seconds": 3.1,
+   "snapshot": "20261130_120357_LOOKING_LEFT.jpg"
+  },
+  {
+   "time_s": 121.1,
+   "question": 4,
+   "source": "camera",
+   "name": "EYES_EXTREME_RIGHT",
+   "detail": "iris position 0.71 (0 = left corner, 1 = right corner)",
+   "seconds": 1.5,
+   "snapshot": "20261130_120357_EYES_EXTREME_RIGHT.jpg"
+  },
+  {
+   "time_s": 126.0,
+   "question": 4,
+   "source": "camera",
+   "name": "LOOKING_RIGHT",
+   "detail": "",
+   "seconds": 3.1,
+   "snapshot": "20261130_120402_LOOKING_RIGHT.jpg"
+  },
+  {
+   "time_s": 132.6,
+   "question": 5,
+   "source": "camera",
+   "name": "GAZE_OFF_SCREEN",
+   "detail": "gaze at (1029, -2312) px on a 1920x1080 screen",
+   "seconds": 2.0,
+   "snapshot": "20261130_120409_GAZE_OFF_SCREEN.jpg"
+  },
+  {
+   "time_s": 134.4,
+   "question": 5,
+   "source": "camera",
+   "name": "REPEATED_GLANCES",
+   "detail": "4 look-aways in the last 35 s",
+   "seconds": 0.0,
+   "snapshot": "20261130_120410_REPEATED_GLANCES.jpg"
+  },
+  {
+   "time_s": 144.3,
+   "question": 6,
+   "source": "camera",
+   "name": "EYES_CLOSED",
+   "detail": "",
+   "seconds": 2.0,
+   "snapshot": "20261130_120420_EYES_CLOSED.jpg"
+  },
+  {
+   "time_s": 148.9,
+   "question": 6,
+   "source": "camera",
+   "name": "EYES_CLOSED",
+   "detail": "",
+   "seconds": 2.1,
+   "snapshot": "20261130_120425_EYES_CLOSED.jpg"
+  },
+  {
+   "time_s": 152.0,
+   "question": 7,
+   "source": "camera",
+   "name": "REPEATED_GLANCES",
+   "detail": "4 look-aways in the last 35 s",
+   "seconds": 0.0,
+   "snapshot": "20261130_120428_REPEATED_GLANCES.jpg"
+  },
+  {
+   "time_s": 162.6,
+   "question": 7,
+   "source": "camera",
+   "name": "GAZE_OFF_SCREEN",
+   "detail": "gaze at (1641, -798) px on a 1920x1080 screen",
+   "seconds": 2.1,
+   "snapshot": "20261130_120438_GAZE_OFF_SCREEN.jpg"
+  },
+  {
+   "time_s": 174.0,
+   "question": 8,
+   "source": "camera",
+   "name": "EYES_COVERED",
+   "detail": "image detail left 0.31, right 0.28, normal about 0.76",
+   "seconds": 2.1,
+   "snapshot": "20261130_120450_EYES_COVERED.jpg"
+  }
+ ],
+ "note": "Flags are evidence for a human reviewer, not proof of anything.",
+ "exam_id": "EX-CGASNH",
+ "exam_title": "Software Engineering Fundamentals (sample)"
+}

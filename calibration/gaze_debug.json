@@ -1,12 +1,12 @@
 {
- "created": "2026-11-06T10:00:42",
+ "created": "2026-11-30T12:01:52",
  "screen": [
-  1280,
-  720
+  1920,
+  1080
  ],
- "face_light_mean": 80.9,
- "cross_check_px": 165.90182359944322,
- "accuracy_check_px": 125.4253375216505,
+ "face_light_mean": 69.5,
+ "cross_check_px": 174.0858754345173,
+ "accuracy_check_px": 147.13857619597357,
  "dots_redone": [],
  "dots_unsteady_at_end": [],
  "settings": {
@@ -26,169 +26,169 @@
    "dot": "1",
    "key": 0,
    "target_px": [
-    640,
-    360
+    960,
+    540
    ],
-   "frames": 36,
-   "scatter_px": 128,
-   "fit_error_px": 54,
-   "cross_error_px": 75
+   "frames": 8,
+   "scatter_px": 105,
+   "fit_error_px": 143,
+   "cross_error_px": 193
   },
   {
    "dot": "2",
    "key": 1,
    "target_px": [
-    102,
-    58
+    154,
+    86
    ],
-   "frames": 35,
-   "scatter_px": 180,
-   "fit_error_px": 73,
-   "cross_error_px": 215
+   "frames": 9,
+   "scatter_px": 259,
+   "fit_error_px": 139,
+   "cross_error_px": 379
   },
   {
    "dot": "3",
    "key": 2,
    "target_px": [
-    1178,
-    58
+    1766,
+    86
    ],
-   "frames": 36,
-   "scatter_px": 175,
-   "fit_error_px": 137,
-   "cross_error_px": 224
+   "frames": 8,
+   "scatter_px": 153,
+   "fit_error_px": 5,
+   "cross_error_px": 37
   },
   {
    "dot": "4",
    "key": 3,
    "target_px": [
-    1178,
-    662
+    1766,
+    994
    ],
-   "frames": 35,
-   "scatter_px": 189,
-   "fit_error_px": 185,
-   "cross_error_px": 246
+   "frames": 9,
+   "scatter_px": 171,
+   "fit_error_px": 108,
+   "cross_error_px": 250
   },
   {
    "dot": "5",
    "key": 4,
    "target_px": [
-    102,
-    662
+    154,
+    994
    ],
-   "frames": 35,
-   "scatter_px": 169,
-   "fit_error_px": 284,
-   "cross_error_px": 348
+   "frames": 8,
+   "scatter_px": 63,
+   "fit_error_px": 146,
+   "cross_error_px": 340
   },
   {
    "dot": "6",
    "key": 5,
    "target_px": [
-    640,
-    58
+    960,
+    86
    ],
-   "frames": 36,
-   "scatter_px": 163,
-   "fit_error_px": 105,
-   "cross_error_px": 154
+   "frames": 9,
+   "scatter_px": 202,
+   "fit_error_px": 332,
+   "cross_error_px": 427
   },
   {
    "dot": "7",
    "key": 6,
    "target_px": [
-    1178,
-    360
+    1766,
+    540
    ],
-   "frames": 36,
-   "scatter_px": 261,
-   "fit_error_px": 118,
-   "cross_error_px": 130
+   "frames": 8,
+   "scatter_px": 171,
+   "fit_error_px": 75,
+   "cross_error_px": 153
   },
   {
    "dot": "8",
    "key": 7,
    "target_px": [
-    640,
-    662
+    960,
+    994
    ],
-   "frames": 35,
-   "scatter_px": 158,
-   "fit_error_px": 156,
-   "cross_error_px": 183
+   "frames": 8,
+   "scatter_px": 134,
+   "fit_error_px": 143,
+   "cross_error_px": 178
   },
   {
    "dot": "9",
    "key": 8,
    "target_px": [
-    102,
-    360
+    154,
+    540
    ],
-   "frames": 36,
-   "scatter_px": 108,
-   "fit_error_px": 81,
-   "cross_error_px": 104
+   "frames": 9,
+   "scatter_px": 74,
+   "fit_error_px": 82,
+   "cross_error_px": 151
   },
   {
    "dot": "check 1",
    "key": 100,
    "target_px": [
-    384,
-    216
+    576,
+    324
    ],
-   "frames": 36,
-   "scatter_px": 109,
-   "fit_error_px": 148,
-   "cross_error_px": 174
+   "frames": 9,
+   "scatter_px": 106,
+   "fit_error_px": 124,
+   "cross_error_px": 170
   },
   {
    "dot": "check 2",
    "key": 101,
    "target_px": [
-    896,
-    216
+    1344,
+    324
    ],
-   "frames": 33,
-   "scatter_px": 141,
-   "fit_error_px": 162,
-   "cross_error_px": 183
+   "frames": 9,
+   "scatter_px": 109,
+   "fit_error_px": 117,
+   "cross_error_px": 148
   },
   {
    "dot": "check 3",
    "key": 102,
    "target_px": [
-    896,
-    504
+    1344,
+    756
    ],
-   "frames": 36,
-   "scatter_px": 134,
-   "fit_error_px": 96,
-   "cross_error_px": 117
+   "frames": 9,
+   "scatter_px": 106,
+   "fit_error_px": 75,
+   "cross_error_px": 95
   },
   {
    "dot": "check 4",
    "key": 103,
    "target_px": [
-    384,
-    504
+    576,
+    756
    ],
-   "frames": 36,
-   "scatter_px": 131,
-   "fit_error_px": 134,
-   "cross_error_px": 157
+   "frames": 8,
+   "scatter_px": 82,
+   "fit_error_px": 115,
+   "cross_error_px": 139
   },
   {
    "dot": "check 5",
    "key": 104,
    "target_px": [
-    640,
-    562
+    960,
+    842
    ],
-   "frames": 36,
-   "scatter_px": 94,
-   "fit_error_px": 46,
-   "cross_error_px": 55
+   "frames": 9,
+   "scatter_px": 110,
+   "fit_error_px": 242,
+   "cross_error_px": 299
   }
  ]
 }
