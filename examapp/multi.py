@@ -143,7 +143,13 @@ class MultiHost(ExamApp):
         self._by_token = {}
         self._sit_lock = threading.RLock()
         self._halt = threading.Event()
+        self.load_scale = 1.0                      # 1.0 = browsers send as many pictures as configured; lower when this computer is busy
+        self._clear_checks = 0
+        self._hold = cfg.LOAD_RAISE_AFTER          # clear checks needed before the rate rises; doubles each time it falls again
+        self._frame_stat = [0.0, 0]                # milliseconds spent taking in pictures, and how many, since the last check
+        self._stat_lock = threading.Lock()
         threading.Thread(target=self._push_loop, name="live-pictures", daemon=True).start()
+        threading.Thread(target=self._govern_loop, name="load-governor", daemon=True).start()
 
     # ------------------------------------------------------------------ public side
     def info(self):
@@ -152,7 +158,7 @@ class MultiHost(ExamApp):
                 "exam_id": self.exam_id, "browser": True, "open_join": self.open_join, "room": True, "face": bool(cfg.EXAM_FACE_MATCH),
                 "face_required": bool(self.rule("face_required")), "gaze": bool(self.rule("gaze")),
                 "show_score": bool(self.rule("show_score")), "show_gaze": bool(cfg.EXAM_SHOW_GAZE_DOT),
-                "frame_fps": cfg.BROWSER_FRAME_FPS, "frame_width": cfg.BROWSER_FRAME_WIDTH,
+                "frame_fps": self._fps_for(cfg.BROWSER_FRAME_FPS), "frame_width": cfg.BROWSER_FRAME_WIDTH,
                 "frame_quality": cfg.BROWSER_FRAME_QUALITY, "in_progress": False, "camera": {"state": "off", "message": ""}}
 
     def handle(self, method, path, body, ip=""):
@@ -174,10 +180,14 @@ class MultiHost(ExamApp):
         s = sitting.app.session
         if s is None or s.finished is not None or sitting.done:
             return 410, {"error": "The exam is over."}
+        started = time.perf_counter()
         result = sitting.monitor.put_frame(raw)
+        with self._stat_lock:
+            self._frame_stat[0] += 1000 * (time.perf_counter() - started)
+            self._frame_stat[1] += 1
         if result != "ok":
             return 400, {"error": "Not a usable camera picture."}
-        return 200, {"ok": True, "fps": sitting.app.frame_fps()}
+        return 200, {"ok": True, "fps": self._fps_for(sitting.app.frame_fps())}
 
     def calibration_frame(self, token):
         sitting = self._find(token)
@@ -310,7 +320,57 @@ class MultiHost(ExamApp):
         with self._sit_lock:
             total = len(self.sittings)
             done = sum(1 for s in self.sittings.values() if s.done)
-        return {"sittings": total, "finished": done, "in_progress": total - done}
+        return {"sittings": total, "finished": done, "in_progress": total - done,
+                "picture_rate": self._fps_for(cfg.BROWSER_FRAME_FPS)}
+
+    # ------------------------------------------------------------------ keeping up
+    def _fps_for(self, base):
+        """The picture rate to ask a browser for: the configured rate, lowered while this computer is busy."""
+        floor = cfg.BROWSER_FRAME_FPS_MIN if base <= cfg.BROWSER_FRAME_FPS else cfg.BROWSER_FRAME_FPS_SETUP_MIN
+        return round(max(min(floor, base), base * self.load_scale), 1)
+
+    def _govern(self, received, dropped, frame_ms):
+        """One check of whether this computer keeps up. `received` and `dropped` are pictures since the last check
+        (a dropped picture was replaced by a newer one before it could be analysed) and `frame_ms` is the average time
+        spent taking in one picture. Returns the new scale: down 20% when it falls behind, back up 15% after several
+        clear checks in a row. Each time it falls behind again the wait before the next rise doubles (up to 30 checks),
+        so the rate settles just under what this computer can do instead of swinging round it."""
+        floor = cfg.BROWSER_FRAME_FPS_MIN / cfg.BROWSER_FRAME_FPS
+        behind = (received >= 5 and dropped / received > cfg.LOAD_DROP_LIMIT) or frame_ms > cfg.LOAD_SLOW_MS
+        if behind:
+            self._clear_checks = 0
+            if self.load_scale < 1.0 or self._hold > cfg.LOAD_RAISE_AFTER:
+                self._hold = min(self._hold * 2, 30)
+            return max(floor, self.load_scale * 0.8)
+        self._clear_checks += 1
+        if self._clear_checks >= self._hold and self.load_scale < 1.0:
+            self._clear_checks = 0
+            return min(1.0, self.load_scale * 1.15)
+        return self.load_scale
+
+    def _govern_loop(self):
+        last = {}
+        while not self._halt.wait(cfg.LOAD_CHECK_SECONDS):
+            try:
+                with self._sit_lock:
+                    sittings = [(cid, s) for cid, s in self.sittings.items() if not s.done]
+                received = dropped = 0
+                for cid, s in sittings:
+                    r, d = s.monitor.feed.received, s.monitor.feed.dropped
+                    pr, pd = last.get(cid, (0, 0))
+                    received += r - pr
+                    dropped += d - pd
+                    last[cid] = (r, d)
+                with self._stat_lock:
+                    total, count = self._frame_stat
+                    self._frame_stat = [0.0, 0]
+                before = self.load_scale
+                self.load_scale = self._govern(received, dropped, total / count if count else 0.0)
+                if round(before, 2) != round(self.load_scale, 2):
+                    fps = self._fps_for(cfg.BROWSER_FRAME_FPS)
+                    log_note("PICTURE_RATE", f"{fps:g} pictures per second each ({'computer busy' if self.load_scale < before else 'computer coping again'})")
+            except Exception as e:      # noqa: BLE001  the exam must go on whatever happens here
+                log_note("LOAD_CHECK_FAILED", str(e))
 
     def _push_loop(self):
         """Gives the invigilator's room the newest picture of every candidate: about twice a second each for a small room, and

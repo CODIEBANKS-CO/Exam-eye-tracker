@@ -6,15 +6,17 @@ saved to `events.csv` with a snapshot, for a human to review.
 
 ## Install and run
 
-    pip install opencv-python mediapipe numpy
+    pip install opencv-python mediapipe numpy cryptography
     python gaze_demo.py          (q or Esc to quit)
     python gaze_demo.py --screen   gaze mapped onto the screen (see below)
-    python exam_app.py             the exam: 15 multiple-choice questions + webcam monitor + gaze (see below)
+    python exam_app.py             the exam for many candidates, each in their own browser (see "Many candidates, only a browser")
 
 Quick start for the exam (run these in a terminal opened in this folder; on Windows use `py` if `python` is not found):
 
-    python exam_app.py                      one computer: the exam, the camera checks and the invigilator console
-    python exam_app.py --no-camera          the same without a webcam (to write questions, or to try the page)
+    python exam_app.py                      THE MAIN WAY: candidates open the printed https address in their own browsers; this
+                                            computer runs the exam, analyses every camera and shows the invigilator console
+    python exam_app.py --local              the earlier one-computer mode: the exam page and the webcam on this same computer
+    python exam_app.py --no-camera          one computer, exam only, no webcam (to write questions, or to try the page)
     python exam_app.py --hub                a room: on the invigilator's computer; prints the room code and the command below
     python exam_app.py --report-to 192.168.1.10:8765 --code K7QM-4XD2         a room: on each candidate's computer
                                             (use the address and code the hub printed; add --label "Lab PC 3" to name the computer)
@@ -33,16 +35,19 @@ address `LANDMARKER_URL` in `facelib/config.py` and save it in `models/`; the tw
 
     gaze_demo.py        runs the camera loop and draws the preview
     exam_app.py         starts the exam (a local web page) with the webcam monitor beside it
+    test_quest.py       the author side, outside exam time: lecturers upload or write the exam, the invigilator approves it
     exams.py            looks after the exam records: list, import, set, publish, start, close, audit
     questions.json      the exam questions (sample set: replace with your own)
     examapp/
         engine.py       exam logic: load/check questions, shuffle, clock, scoring, result record
         store.py        exam records in exams.db (SQLite): questions, time, rules, status, audit log
         server.py       small local web server (standard library only); never sends the answer key
+        authorapp.py    the lecturer's page and the invigilator's review (python test_quest.py): upload or write, submit, approve
         multi.py        many candidates in browsers on one exam computer: join by access code, one sitting each
         browsercam.py   camera pictures posted by a browser, fed to the same camera checks
         tls.py          makes the HTTPS certificate (browsers only allow the camera over https)
         monitor.py      the webcam monitor in a background thread; tags flags with the question number
+        static/author.html  the lecturer's and invigilator's page (test_quest.py)
         static/index.html   the exam page (start screen, questions, timer, submit, result)
     enroll_face.py      registers a candidate (identity check, optional)
     facelib/
@@ -135,7 +140,7 @@ calibration, and it only works while both eyes are visible and the head is withi
 
 ## The exam
 
-    python exam_app.py                 opens http://127.0.0.1:8765 in your browser
+    python exam_app.py --local         one computer: opens http://127.0.0.1:8765 in your browser
     python exam_app.py --no-camera     exam only, no webcam (fallback for the demo, or to write questions)
     python exam_app.py --show-gaze     also draw the candidate's gaze point on their page (for the demo)
     python exam_app.py --no-gaze       camera monitor on, but skip the gaze calibration and look-away alert
@@ -210,6 +215,58 @@ where the candidate was.
 
 The answer key sits in `questions.json` on the exam computer. For a real exam, keep that file
 on a server the candidate cannot open. Flags are for a human reviewer, never proof.
+
+## Writing and reviewing the exam (outside exam time)
+
+The exam is no longer written on the exam day. A lecturer can write it or upload it a day before, and the
+invigilator checks it and approves it. Nothing here uses a camera, and no candidate is involved.
+
+    python test_quest.py          on the exam computer (it keeps running; Ctrl+C stops it)
+
+It prints two keys and the addresses:
+
+  * **Lecturer.** Opens the `https://...:8444` address from their own computer on the same network (the browser
+    shows a one-time warning: Advanced, then Continue), types the lecturer key and their name, and presses
+    "New exam". They write the questions, or press "Upload a question file" and choose a CSV or JSON file. The
+    page tells them in plain words what is wrong with a file (for example "row 4: the answer 'Z' is not a letter,
+    a number or one of the options"). The uploaded questions appear in the editor, where they can be changed, then
+    **Save**, then **Submit for review**. After submitting, the exam is locked: the lecturer cannot change it unless
+    the invigilator sends it back. Each lecturer sees only the exams written under their own name.
+  * **Invigilator.** The link printed as "Invigilator link" opens on the exam computer and signs in by itself. The
+    page lists the submitted exams first. Opening one shows every question with the right answer marked. The
+    invigilator presses **Approve** (the exam is published and ready) or **Send back with a note**: the lecturer then
+    sees the note, can change the exam and submit it again. An approved exam that has not started can still be sent
+    back. The invigilator cannot change a question.
+
+**The list of candidates (invigilator).** Open an exam on the invigilator page and use the "Candidates" section:
+upload a CSV or JSON list with the columns `name` and `id` (the id is optional: C001, C002 ... are made), or add
+people one at a time. The page shows each candidate's personal access code, and you can make a new code, remove
+someone who has not started, download the codes as a CSV, or print them for slips. The list is checked as a
+whole: if one line is wrong (for example an id that is already used), nobody is registered and the page says why.
+With a list, candidates type only their code to join; with no list at all, the exam is open and they type their
+name and ID. The same thing can be done with `python exams.py candidates EX-... import list.csv`.
+
+Then, on the exam day, the usual way: `python exam_app.py --exam EX-XXXXXX` (the page shows the exam number after approval).
+Only approved (published) exams can be run; the same exam records file (`exams.db`) is used by both programs, so run
+`test_quest.py` and `exam_app.py` on the same computer, in the same folder.
+
+**File formats.** Download the templates from the page.
+
+    CSV    first row names the columns:  question,A,B,C,D,answer
+           answer is a letter (B), a number (2) or the text of the right option. Columns A to H (or option_a ...);
+           empty option cells at the end of a row are ignored. Excel's "CSV UTF-8" and semicolons are fine.
+    JSON   {"title": "...", "minutes": 60, "questions": [{"text": "...", "options": ["...", "..."], "answer": 1}]}
+           (answer here counts from 0, or is a letter or the option text; a plain list of questions also works.)
+
+Options of `python test_quest.py`: `--port`, `--local-port`, `--db FILE`, `--no-https` (testing only), `--no-browser`,
+`--author-key KEY` and `--invigilator-key KEY` (fixed keys instead of new ones each time). Allow it through the
+firewall when asked (port 8444).
+
+**Limits to know.** There is one lecturer key for everybody, and the lecturer types their own name: a lecturer who
+types another lecturer's name could see that lecturer's exams. This keeps lecturers out of each other's work by
+mistake, it is not protection against a determined lecturer. If you need one key per lecturer, say so and it can be
+added. Keys are new each time the program starts and wrong guesses are locked out for a while. Everything done
+(created, saved, submitted, approved, sent back) is written to the audit log of `exams.db`.
 
 ## Exam records (milestone 2, piece 1)
 
@@ -325,11 +382,13 @@ and list as the room.
 
 **Live pictures for the invigilator:** in this mode the grid shows each candidate about twice a second, and the candidate whose detail is open about 3 to 4 times a second (the browser sends 4 pictures a second during the exam, `BROWSER_FRAME_FPS`, so that is the most you can see). The older room (`--hub`) shows a picture every few seconds, faster (about 2 a second) for the candidate whose detail is open.
 
-**Test run with no preparation (demo mode).** `python exam_app.py --demo` uses the sample questions (`questions.json`), needs no
+**With no preparation (the default).** `python exam_app.py` uses the sample questions (`questions.json`), needs no
 registered list and no access codes: students open the printed address, type their name and ID, allow the camera and start.
 The invigilator console opens by itself on the exam computer. The list of who joined (name, id, status) is written as
 `candidates_EX-....csv` in the project folder and kept up to date. The same ID with the same name again takes the sitting over;
 the same ID with another name is refused. **Anyone on the network can join in this mode**, so use it only for testing.
+As soon as candidates are registered for the exam (`exams.py candidates EX-... import list.csv`), the same command asks each candidate for
+their personal access code instead. `--demo` forces the name-and-ID entry even when candidates are registered; `--local` is the earlier one-computer mode.
 
 **Before the exam (on the exam computer):**
 
@@ -338,7 +397,7 @@ the same ID with another name is refused. **Anyone on the network can join in th
     python exams.py candidates EX-7K3QMD import class.csv       a CSV with a header (name, id) or a JSON list
     python exams.py candidates EX-7K3QMD export slips.csv       every candidate's access code, for printing
     pip install cryptography                                    once (it makes the HTTPS certificate)
-    python exam_app.py --exam EX-7K3QMD --serve                 starts the exam for all of them
+    python exam_app.py --exam EX-7K3QMD                         starts the exam for all of them (`--serve` is no longer needed)
 
 `--serve` prints the addresses to give out (like `https://192.168.1.20:8443`), the invigilator key and the
 invigilator link (it opens on the exam computer only). Allow the program through the firewall for port 8443 when
@@ -379,6 +438,54 @@ invigilator's room and pictures). All the older checks still pass.
 * **Gaze accuracy at 640 pixels** (the camera program uses a bigger picture).
 * **Ten real computers on a real Wi-Fi**. Do one rehearsal with several real laptops and phones first: the printed address, the firewall,
   the Wi-Fi speed (about 16 Mbit/s for ten candidates) and the browsers you will really use (Chrome and Edge were the targets).
+
+## How many candidates can the computer watch? (`bench.py`)
+
+Every candidate's pictures are analysed on the exam computer, so its processor sets the limit. Measure it on the
+real exam computer, with nothing else heavy open:
+
+    python bench.py                  one picture of your face from the webcam (or: --image me.jpg)
+
+It tries 1, 2, 4, 8 and 16 candidates at once, each with its own face model as the exam does now, and prints the
+pictures per second the computer manages and about how many candidates that is at the exam's picture rate. The
+program's limit on candidates at once is `BROWSER_MAX_SITTINGS` in `facelib/config.py` (60). The flow of the
+script was tested with a stand-in model only: the numbers it prints are only meaningful on your computer.
+
+## The exam computer slows the browsers down by itself when it is busy
+
+Every two seconds the exam computer checks whether it keeps up with the pictures it is sent: too many pictures
+replaced before they could be analysed (over 10%), or taking in a picture slower than 150 milliseconds. If so, it asks
+every browser for 20% fewer pictures per second (never below 1 per second during the exam, or 4 during the face check
+and calibration), and writes a `PICTURE_RATE` note. After several clear checks in a row it raises the rate 15% again, and
+each time it falls behind again it waits longer before raising it, so the rate settles just under what the computer can
+do. The exam goes on in every case; the checks simply see fewer pictures. The limits are `BROWSER_FRAME_FPS_MIN`,
+`BROWSER_FRAME_FPS_SETUP_MIN` and the `LOAD_*` values in `facelib/config.py`.
+
+## How many pictures the face model works on at once
+
+Each candidate has their own analysis thread and face model, and the model itself uses several processor threads. With
+dozens of candidates they fight over the cores, and everything slows down, including taking in the pictures. So only a few
+model runs go at the same moment (`ANALYSIS_WORKERS` in `facelib/config.py`: 0 = automatic, half the cores and at least 2;
+-1 = no limit as before; or a number). A candidate whose turn comes late simply has their picture replaced by a newer one.
+To find the best setting for a computer, compare `python simulate.py --workers -1` (no limit), the default, and
+`--workers 4` or `--workers 6`; `bench.py` takes the same option.
+
+## Rehearsal with many pretend students (`simulate.py`)
+
+Before a big exam, rehearse it on the exam computer itself:
+
+    python simulate.py                     pretend students join 5 at a time, up to 50, with your own face picture
+    python simulate.py --image me.jpg      or a photo with one face in it
+    python simulate.py --students 30 --fps 2
+
+It starts the real exam server with the real face model, and a second program that pretends to be the students (they
+join, then each sends camera pictures like a browser). Every 12 seconds it prints one row: how many pictures per
+second arrived and were analysed, how many were dropped, how long a picture takes to send, the processor cores and
+memory used, and a verdict (OK, SLOW, OVERLOADED; it also counts pictures the students could not send as often as asked, which means the exam computer answers too slowly; the row after a group joins can look worse because the newcomers are still starting). When the exam computer cannot keep up, pictures are dropped: the
+exam goes on, but the checks see fewer pictures. Use the row where the verdict stops being OK as the number of
+students for this computer. Nothing is saved. Left out: the face check and the gaze calibration, and the invigilator's
+grid open in a browser (both add a little). The flow was tested with a stand-in face model only: the numbers mean
+something only on your computer.
 
 ## Feasibility test for browser-only candidates (milestone 2)
 
@@ -492,6 +599,8 @@ exam window. Face recognition is less accurate for some groups and in poor light
 look, never as proof.
 
 ## Not verified yet
+
+The author and review page (`test_quest.py`) was tested in a real Chromium over HTTPS, with a lecturer and an invigilator signed in together, and an approved exam was then started with `exam_app.py --exam`. It has not been used from a second real computer yet: check the firewall (port 8444) and the printed address first.
 
 The exam page was tested in a real Chromium browser against the real server, and the real camera
 monitor (including the calibration and the gaze tracking) was tested with a simulated eye. The gaze

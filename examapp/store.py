@@ -37,7 +37,9 @@ from dataclasses import dataclass, field
 from facelib import config as cfg
 from .engine import Question, QuestionError, parse_questions
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+REVIEW_STATES = ("editing", "submitted", "approved")
+MAX_AUTHOR, MAX_NOTE = 80, 1000
 STATUSES = ("draft", "published", "running", "closed", "results")
 TRANSITIONS = {
     "draft": ("published",),
@@ -93,6 +95,10 @@ class Exam:
     started_at: float = None
     closed_at: float = None
     source: str = None
+    author: str = ""             # the lecturer who wrote it (as they signed in)
+    review: str = "editing"      # editing (the author may change it), submitted (waiting for the invigilator), approved
+    review_note: str = ""        # why the invigilator sent it back
+    submitted_at: float = None
 
     def rule(self, name):
         """The exam's own setting for `name`, or the program's setting when the exam leaves it open."""
@@ -101,7 +107,8 @@ class Exam:
 
     def summary(self):
         return {"id": self.id, "title": self.title, "minutes": self.minutes, "status": self.status,
-                "questions": len(self.questions), "created": self.created, "updated": self.updated}
+                "questions": len(self.questions), "created": self.created, "updated": self.updated,
+                "author": self.author, "review": self.review}
 
 
 def format_time(epoch):
@@ -222,6 +229,16 @@ class ExamStore:
                         started_at REAL, finished_at REAL, PRIMARY KEY(exam_id, candidate_id));
                     PRAGMA user_version = 2;
                     COMMIT;""")
+            if version < 3:
+                self._db.executescript("""
+                    BEGIN;
+                    ALTER TABLE exams ADD COLUMN author TEXT NOT NULL DEFAULT '';
+                    ALTER TABLE exams ADD COLUMN review TEXT NOT NULL DEFAULT 'editing';
+                    ALTER TABLE exams ADD COLUMN review_note TEXT NOT NULL DEFAULT '';
+                    ALTER TABLE exams ADD COLUMN submitted_at REAL;
+                    UPDATE exams SET review = 'approved' WHERE status != 'draft';
+                    PRAGMA user_version = 3;
+                    COMMIT;""")
 
     def _transaction(self):
         return _Transaction(self)
@@ -254,7 +271,9 @@ class ExamStore:
                     status=row["status"], rules=json.loads(row["rules"]),
                     questions=[Question(q["qid"], q["text"], json.loads(q["options"]), q["answer"]) for q in qs],
                     created=row["created"], updated=row["updated"], published_at=row["published_at"],
-                    started_at=row["started_at"], closed_at=row["closed_at"], source=row["source"])
+                    started_at=row["started_at"], closed_at=row["closed_at"], source=row["source"],
+                    author=row["author"], review=row["review"], review_note=row["review_note"],
+                    submitted_at=row["submitted_at"])
 
     def _write_questions(self, exam_id, questions):
         self._db.execute("DELETE FROM questions WHERE exam_id = ?", (exam_id,))
@@ -266,6 +285,9 @@ class ExamStore:
         if row["status"] != "draft":
             raise ExamStateError(f"{row['id']} is {row['status']}: {what} can only be changed while it is a draft. "
                                  f"Move it back to draft first (unpublish) if it has not started.")
+        if row["review"] == "submitted":
+            raise ExamStateError(f"{row['id']} is waiting for the invigilator's review, so {what} cannot be changed. "
+                                 f"The invigilator can send it back to the author for changes.")
 
     # ------------------------------- reading -------------------------------
     def get(self, exam_id):
@@ -285,11 +307,12 @@ class ExamStore:
                    + (" WHERE status = ?" if status else "") + " ORDER BY created DESC, id")
             rows = self._db.execute(sql, (status,) if status else ()).fetchall()
         return [{"id": r["id"], "title": r["title"], "minutes": r["minutes"], "status": r["status"],
-                 "questions": r["n"], "created": r["created"], "updated": r["updated"]} for r in rows]
+                 "questions": r["n"], "created": r["created"], "updated": r["updated"],
+                 "author": r["author"], "review": r["review"]} for r in rows]
 
     # ------------------------------- writing -------------------------------
     def create_exam(self, title, minutes=None, questions=None, rules=None, description="", actor="local",
-                    source=None, source_hash=None):
+                    source=None, source_hash=None, author=""):
         """Make a new exam as a draft. `questions` is a list of dicts (id optional)."""
         title = clean_title(title)
         minutes = clean_minutes(cfg.EXAM_MINUTES if minutes is None else minutes)
@@ -298,14 +321,15 @@ class ExamStore:
         description = str(description or "").strip()
         if len(description) > MAX_DESCRIPTION:
             raise StoreError(f"The description is longer than {MAX_DESCRIPTION} characters.")
+        author = str(author or "").strip()[:MAX_AUTHOR]
         with self._lock, self._transaction():
             exam_id, now = self._new_id(), self.clock()
             self._db.execute("INSERT INTO exams(id, title, description, minutes, status, rules, source, source_hash, "
-                             "created, updated) VALUES (?,?,?,?, 'draft', ?,?,?,?,?)",
-                             (exam_id, title, description, minutes, json.dumps(rules), source, source_hash, now, now))
+                             "created, updated, author) VALUES (?,?,?,?, 'draft', ?,?,?,?,?,?)",
+                             (exam_id, title, description, minutes, json.dumps(rules), source, source_hash, now, now, author))
             self._write_questions(exam_id, qs)
             self._log(actor, "create", exam_id, f"{title!r}, {len(qs)} questions, {minutes:g} minutes"
-                      + (f", from {source}" if source else ""))
+                      + (f", from {source}" if source else "") + (f", author {author}" if author else ""))
             return self._exam(self._row(exam_id))
 
     def update_exam(self, exam_id, title=None, minutes=None, rules=None, description=None, actor="local"):
@@ -370,7 +394,8 @@ class ExamStore:
             return self.create_exam(title or f"{source.title} (copy)", source.minutes,
                                     [{"id": q.id, "text": q.text, "options": list(q.options), "answer": q.answer}
                                      for q in source.questions],
-                                    source.rules, source.description, actor, source=f"copy of {source.id}")
+                                    source.rules, source.description, actor, source=f"copy of {source.id}",
+                                    author=source.author)
 
     def import_data(self, data, actor="local", title=None, minutes=None, source=None):
         """Make a draft from question data in the question file's shape. The same data (compared by
@@ -470,8 +495,10 @@ class ExamStore:
             self._log(actor, "register_candidates", row["id"], f"{len(made)} candidates")
             return made
 
-    def import_candidates_data(self, exam_id, text, actor="local"):
-        """Register candidates from CSV text (a header with name and id, in any order) or a JSON list."""
+    @staticmethod
+    def parse_candidates(text):
+        """Read a candidate list (CSV with a header naming name and id in any order, or a JSON list) into
+        [{"name": ..., "candidate_id": ...}]. Nothing is registered here."""
         text = str(text or "").lstrip("\ufeff")
         if text.lstrip().startswith(("[", "{")):
             try:
@@ -482,28 +509,35 @@ class ExamStore:
                 data = data.get("candidates")
             if not isinstance(data, list):
                 raise StoreError("The JSON must be a list of {\"name\": ..., \"id\": ...} objects.")
-            rows = [{"name": (i or {}).get("name") if isinstance(i, dict) else None,
+            return [{"name": (i or {}).get("name") if isinstance(i, dict) else None,
                      "candidate_id": next((i.get(k) for k in ("id", "candidate_id", "matric", "reg_no") if isinstance(i, dict) and i.get(k)), None)}
                     for i in data]
-        else:
-            lines = [ln for ln in text.splitlines() if ln.strip()]
-            if not lines:
-                raise StoreError("The candidate list is empty.")
-            reader = list(csv.reader(lines))
-            header = [h.strip().lower() for h in reader[0]]
-            name_cols = [i for i, h in enumerate(header) if h in ("name", "full name", "full_name", "fullname", "candidate")]
-            id_cols = [i for i, h in enumerate(header) if h in ("id", "candidate_id", "candidate id", "matric", "reg_no", "regno", "reg no")]
-            if name_cols:
-                ncol, icol, body = name_cols[0], (id_cols[0] if id_cols else None), reader[1:]
-            else:                                     # no header: name first, id second
-                ncol, icol, body = 0, (1 if len(reader[0]) > 1 else None), reader
-            rows = []
-            for r in body:
-                if not any(c.strip() for c in r):
-                    continue
-                rows.append({"name": r[ncol] if ncol < len(r) else "",
-                             "candidate_id": r[icol] if icol is not None and icol < len(r) else ""})
-        return self.add_candidates(exam_id, rows, actor)
+        lines = [ln for ln in text.splitlines() if ln.strip()]
+        if not lines:
+            raise StoreError("The candidate list is empty.")
+        try:
+            dialect = csv.Sniffer().sniff(text[:2000], delimiters=",;\t")
+        except csv.Error:
+            dialect = csv.excel
+        reader = list(csv.reader(lines, dialect))
+        header = [h.strip().lower() for h in reader[0]]
+        name_cols = [i for i, h in enumerate(header) if h in ("name", "full name", "full_name", "fullname", "candidate")]
+        id_cols = [i for i, h in enumerate(header) if h in ("id", "candidate_id", "candidate id", "matric", "reg_no", "regno", "reg no")]
+        if name_cols:
+            ncol, icol, body = name_cols[0], (id_cols[0] if id_cols else None), reader[1:]
+        else:                                     # no header: name first, id second
+            ncol, icol, body = 0, (1 if len(reader[0]) > 1 else None), reader
+        rows = []
+        for r in body:
+            if not any(c.strip() for c in r):
+                continue
+            rows.append({"name": r[ncol] if ncol < len(r) else "",
+                         "candidate_id": r[icol] if icol is not None and icol < len(r) else ""})
+        return rows
+
+    def import_candidates_data(self, exam_id, text, actor="local"):
+        """Register candidates from CSV text (a header with name and id, in any order) or a JSON list."""
+        return self.add_candidates(exam_id, self.parse_candidates(text), actor)
 
     def import_candidates_file(self, exam_id, path, actor="local"):
         try:
@@ -620,6 +654,8 @@ class ExamStore:
                 fields["started_at"] = now
             if new_status == "closed" and old == "running":
                 fields["closed_at"] = now
+            if new_status == "draft":                       # back to draft: the author can edit again
+                fields["review"] = "editing"
             if new_status == "published" and old == "closed":
                 fields["closed_at"] = None
             self._db.execute("UPDATE exams SET " + ", ".join(f"{k} = ?" for k in fields) + " WHERE id = ?",
@@ -628,7 +664,60 @@ class ExamStore:
             return self._exam(self._row(row["id"]))
 
     def publish(self, exam_id, actor="local", note=""):
-        return self.set_status(exam_id, "published", actor, note)
+        exam = self.set_status(exam_id, "published", actor, note)
+        with self._lock, self._transaction():
+            self._db.execute("UPDATE exams SET review = 'approved' WHERE id = ?", (exam.id,))
+        return self.get(exam.id)
+
+    # ------------------------- the author's submission and the invigilator's review -------------------------
+    def submit_for_review(self, exam_id, actor="local"):
+        """The author is finished: the exam is locked and waits for the invigilator."""
+        with self._lock, self._transaction():
+            row = self._row(exam_id)
+            if row["status"] != "draft":
+                raise ExamStateError(f"{row['id']} is {row['status']}, not a draft, so it cannot be submitted.")
+            if row["review"] == "submitted":
+                raise ExamStateError(f"{row['id']} was already submitted and is waiting for review.")
+            self._check_ready(row)
+            now = self.clock()
+            self._db.execute("UPDATE exams SET review = 'submitted', review_note = '', submitted_at = ?, updated = ? WHERE id = ?",
+                             (now, now, row["id"]))
+            self._log(actor, "submit_for_review", row["id"], "waiting for the invigilator")
+            return self._exam(self._row(row["id"]))
+
+    def return_for_changes(self, exam_id, note, actor="local"):
+        """The invigilator sends an exam back to the author with a reason. Works for a submitted exam and for an
+        approved one that has not started (it goes back to draft)."""
+        note = str(note or "").strip()
+        if not note:
+            raise StoreError("Say what needs to change, so the author knows.")
+        if len(note) > MAX_NOTE:
+            raise StoreError(f"The note is longer than {MAX_NOTE} characters.")
+        with self._lock:
+            row = self._row(exam_id)
+            was_published = row["status"] == "published"
+            if was_published:
+                self.unpublish(row["id"], actor, "sent back to the author: " + note[:200])
+                row = self._row(row["id"])
+            with self._transaction():
+                if row["status"] != "draft" or (row["review"] != "submitted" and not was_published):
+                    raise ExamStateError(f"{row['id']} is not waiting for review, so it cannot be sent back"
+                                         + (" (it has started or finished)." if row["status"] != "draft" else "."))
+                self._db.execute("UPDATE exams SET review = 'editing', review_note = ?, updated = ? WHERE id = ?",
+                                 (note, self.clock(), row["id"]))
+                self._log(actor, "return_for_changes", row["id"], note[:500])
+            return self._exam(self._row(row["id"]))
+
+    def approve(self, exam_id, actor="local", note=""):
+        """The invigilator approves a submitted exam: it is published (locked and ready for the exam day)."""
+        with self._lock:
+            row = self._row(exam_id)
+            if row["status"] != "draft" or row["review"] != "submitted":
+                raise ExamStateError(f"{row['id']} is not waiting for review, so it cannot be approved.")
+            exam = self.publish(row["id"], actor, note or "approved after review")
+            with self._transaction():
+                self._log(actor, "approve", exam.id, note or "approved after review")
+            return self.get(exam.id)
 
     def unpublish(self, exam_id, actor="local", note=""):
         return self.set_status(exam_id, "draft", actor, note)

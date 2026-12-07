@@ -30,7 +30,7 @@ import mediapipe as mp
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 
-from facelib import config as cfg
+from facelib import config as cfg, gate
 from facelib.analysis import Analyzer
 from facelib.camera import open_camera
 from facelib.checks import Monitor, build_checks
@@ -134,8 +134,9 @@ class Pipeline:
         self.last_ts = ts
         gray = cv2.cvtColor(raw, cv2.COLOR_BGR2GRAY)
         rgb = cv2.cvtColor(self.analyzer.model_input(frame, gray), cv2.COLOR_BGR2RGB)
-        result = self.landmarker.detect_for_video(
-            mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts)
+        with gate.inference():
+            result = self.landmarker.detect_for_video(
+                mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts)
         return frame, raw, self.analyzer.analyse(result, raw, gray, now), now
 
 

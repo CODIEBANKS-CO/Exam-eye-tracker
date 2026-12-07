@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam author and review</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --ink: #1c2330; --muted: #5d6778; --line: #d9dde5;
+    --accent: #1f5fd1; --accent-ink: #ffffff; --ok: #1a7f46; --warn: #a15c00; --bad: #b3261e;
+    --warn-bg: #fff4dc; --bad-bg: #fdeceb; --ok-bg: #e5f5ec; --sel: #e6efff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12161d; --card: #1b212b; --ink: #e8ecf3; --muted: #9aa5b8; --line: #323b4a;
+            --accent: #6a9bff; --accent-ink: #0d1424; --ok: #55c98a; --warn: #f0b24a; --bad: #ff8a80;
+            --warn-bg: #3a2f14; --bad-bg: #3b1f1d; --ok-bg: #16301f; --sel: #223152; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .hidden { display: none !important; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--card); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 1.1rem; margin: 0; flex: 1; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 80px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin: 0 0 16px; }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; }
+  h3 { font-size: 1rem; margin: 0 0 8px; }
+  .muted { color: var(--muted); }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  input[type=text], input[type=number], input[type=password], textarea, select {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  textarea { min-height: 70px; resize: vertical; }
+  .btn { padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .btn.danger { color: var(--bad); }
+  .btn.small { padding: 4px 10px; font-size: .9rem; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row.end { justify-content: flex-end; }
+  .grow { flex: 1; min-width: 0; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; padding: 9px 18px; background: var(--card); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: .85rem; color: var(--muted); font-weight: 600; }
+  tr.click { cursor: pointer; } tr.click:hover { background: var(--sel); }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; border: 1px solid var(--line); }
+  .badge.editing { background: var(--sel); } .badge.submitted { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+  .badge.approved { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); } .badge.returned { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
+  .note { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line); margin: 0 0 14px; }
+  .note.warn { background: var(--warn-bg); border-color: var(--warn); } .note.bad { background: var(--bad-bg); border-color: var(--bad); }
+  .note.ok { background: var(--ok-bg); border-color: var(--ok); }
+  .q { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 0 0 12px; background: var(--card); }
+  .q.invalid { border-color: var(--bad); background: var(--bad-bg); }
+  .q .head { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .q .head strong { flex: 1; }
+  .opt { display: flex; gap: 8px; align-items: center; margin: 6px 0; padding: 2px 6px; border-radius: 8px; }
+  .opt input[type=radio] { width: 18px; height: 18px; flex: none; }
+  .opt .letter { width: 1.5em; font-weight: 700; color: var(--muted); }
+  .opt.right { background: var(--ok-bg); }
+  .grid2 { display: grid; grid-template-columns: 1fr 160px; gap: 12px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+  .rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 4px 16px; }
+  .rules label { font-weight: 400; margin: 6px 0; }
+  .rules select { margin-top: 3px; }
+  .bar { position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; z-index: 4; }
+  .bar .wrapin { max-width: 980px; margin: 0 auto; width: 100%; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .pre { white-space: pre-wrap; }
+  #toast { position: fixed; right: 16px; bottom: 76px; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; z-index: 20; max-width: 80vw; }
+  @media print {
+    header, #v-list, #v-signin, .bar, #banner, #details, #uploadcard, #qsection, #reviewbox, #examstatus, #back, .no-print, #toast { display: none !important; }
+    body { background: #fff; color: #000; } .card { border: 0; } .wrap { padding: 0; max-width: none; }
+    .row:has(#back) { display: none !important; }
+  }
+  code { background: var(--bg); padding: 1px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="apptitle">Exam author and review</h1>
+  <span id="who" class="muted"></span>
+  <button class="btn small hidden" id="signout">Sign out</button>
+</header>
+<div id="toast" class="hidden" role="status" aria-live="polite"></div>
+
+<main class="wrap">
+  <!-- sign in -->
+  <section id="v-signin" class="card" style="max-width:520px;margin:40px auto">
+    <h2>Sign in</h2>
+    <div class="seg" role="group" aria-label="Who are you">
+      <button type="button" id="role-author" aria-pressed="true">Lecturer</button>
+      <button type="button" id="role-invigilator" aria-pressed="false">Invigilator</button>
+    </div>
+    <p class="muted" id="rolehelp">Write your exam or upload your questions. You submit it, and the invigilator reviews it before the exam day.</p>
+    <div id="namebox"><label for="name">Your name</label><input id="name" type="text" maxlength="60" autocomplete="name"></div>
+    <label for="key" id="keylabel">Lecturer key</label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX">
+    <p id="signerr" class="muted" style="color:var(--bad);min-height:1.5em" role="alert"></p>
+    <button class="btn primary" id="signin">Sign in</button>
+  </section>
+
+  <!-- list -->
+  <section id="v-list" class="hidden">
+    <div class="row" style="margin-bottom:12px"><h2 class="grow" id="listtitle" style="margin:0">Your exams</h2>
+      <button class="btn primary" id="newexam">New exam</button></div>
+    <div id="listbody"></div>
+  </section>
+
+  <!-- editor / viewer -->
+  <section id="v-exam" class="hidden">
+    <div class="row" style="margin-bottom:12px"><button class="btn small" id="back">&larr; All exams</button><span class="grow"></span><span id="examstatus"></span></div>
+    <div id="banner"></div>
+    <div class="card" id="details">
+      <h2>Exam details</h2>
+      <div class="grid2">
+        <div><label for="title">Title</label><input id="title" type="text" maxlength="120"></div>
+        <div><label for="minutes">Time allowed (minutes)</label><input id="minutes" type="number" min="1" max="600" step="1"></div>
+      </div>
+      <label for="desc">Instructions for the candidates (optional)</label>
+      <textarea id="desc" maxlength="2000"></textarea>
+      <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Rules for this exam</summary>
+        <p class="muted">Leave a rule on "Program default" unless you want to decide it for this exam.</p>
+        <div class="rules" id="rules"></div>
+      </details>
+    </div>
+
+    <div class="card" id="uploadcard">
+      <h2>Upload a question file</h2>
+      <p class="muted" style="margin-top:0">A CSV or JSON file. You can look at the questions here and change them before you save.
+        <a href="#" id="dl-csv">CSV template</a> &middot; <a href="#" id="dl-json">JSON template</a></p>
+      <div class="row"><input type="file" id="file" accept=".csv,.json,text/csv,application/json"></div>
+      <div id="uploadresult" style="margin-top:12px"></div>
+    </div>
+
+    <div id="qsection">
+      <div class="row" style="margin:6px 0 10px"><h2 class="grow" style="margin:0" id="qheading">Questions</h2>
+        <button class="btn small" id="previewbtn">Preview</button></div>
+      <div id="problems"></div>
+      <div id="questions"></div>
+      <button class="btn" id="addq">Add a question</button>
+    </div>
+
+    <div id="reviewbox" class="card hidden" style="margin-top:16px">
+      <h2>Your review</h2>
+      <label for="reviewnote">Note to the lecturer (required to send it back)</label>
+      <textarea id="reviewnote" maxlength="1000"></textarea>
+    </div>
+    <div id="candcard" class="card hidden" style="margin-top:16px">
+      <h2>Candidates (<span id="candcount">0</span>)</h2>
+      <p class="muted no-print" id="candhelp" style="margin-top:0">With a list, each candidate gets a personal access code and types only that code to join. With no list, candidates join on the exam day by typing their name and ID.</p>
+      <div id="candtable"></div>
+      <div id="candcontrols" class="no-print">
+        <label for="candfile">Upload a list (CSV with the columns name and id, or JSON)</label>
+        <input type="file" id="candfile" accept=".csv,.json,.txt,text/csv,application/json">
+        <div id="candresult" style="margin-top:10px"></div>
+        <label style="margin-top:14px">Add one candidate</label>
+        <div class="row"><input id="candname" type="text" class="grow" maxlength="80" placeholder="Full name" aria-label="Candidate name" style="width:auto">
+          <input id="candid" type="text" maxlength="40" placeholder="ID (optional)" aria-label="Candidate ID" style="width:200px">
+          <button class="btn" id="candadd" type="button">Add</button></div>
+      </div>
+      <div class="row no-print" style="margin-top:14px">
+        <button class="btn" id="candcsv" type="button">Download codes (CSV)</button>
+        <button class="btn" id="candprint" type="button">Print codes</button>
+        <a href="#" id="candtpl" class="muted">list template</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="bar hidden" id="bar"><div class="wrapin" id="barin"></div></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, ""); else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return e;
+}
+const RULES = [
+  ["shuffle_questions", "Shuffle the questions for each candidate"], ["shuffle_options", "Shuffle the options of each question"],
+  ["show_score", "Show the candidate their score at the end"], ["show_warnings", "Show candidates a warning when they are flagged"],
+  ["gaze", "Gaze calibration and look-away alerts"], ["face_required", "Face check required before the exam"]];
+let token = "", role = "author", me = "", ex = null, dirty = false, parsed = null, showAnswers = false, previewing = false;
+
+async function api(path, body) {
+  const opts = {headers: {"X-Token": token}};
+  if (body !== undefined) { opts.method = "POST"; opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  let r;
+  try { r = await fetch(path, opts); } catch (e) { return {ok: false, status: 0, data: {error: "Cannot reach the exam computer. Check your connection."}}; }
+  let data = {}; try { data = await r.json(); } catch (e) {}
+  if (r.status === 401 && token) { token = ""; show("signin"); $("signerr").textContent = "Your session ended. Please sign in again."; }
+  return {ok: r.ok, status: r.status, data};
+}
+let toastTimer = 0;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), 4000); }
+function show(view) {
+  for (const v of ["signin", "list", "exam"]) $("v-" + v).classList.toggle("hidden", v !== view);
+  $("signout").classList.toggle("hidden", view === "signin"); $("who").textContent = view === "signin" ? "" : (role === "author" ? "Lecturer: " + me : "Invigilator");
+  if (view !== "exam") setBar(null);
+  window.scrollTo(0, 0);
+}
+function setBar(kids) { const b = $("bar"); $("barin").replaceChildren(...(kids || [])); b.classList.toggle("hidden", !kids); }
+const when = t => t ? new Date(t * 1000).toLocaleString() : "";
+
+// ---------------------------------------------------------------- sign in
+function chooseRole(r) {
+  role = r;
+  $("role-author").setAttribute("aria-pressed", r === "author"); $("role-invigilator").setAttribute("aria-pressed", r === "invigilator");
+  $("namebox").classList.toggle("hidden", r !== "author"); $("keylabel").textContent = r === "author" ? "Lecturer key" : "Invigilator key";
+  $("rolehelp").textContent = r === "author" ? "Write your exam or upload your questions. You submit it, and the invigilator reviews it before the exam day."
+                                              : "Review the exams the lecturers submitted. You can approve an exam or send it back with a note.";
+}
+$("role-author").onclick = () => chooseRole("author"); $("role-invigilator").onclick = () => chooseRole("invigilator");
+async function signIn() {
+  $("signerr").textContent = ""; $("signin").disabled = true;
+  const r = await api("/api/login", {role, key: $("key").value, name: $("name").value});
+  $("signin").disabled = false;
+  if (!r.ok) { $("signerr").textContent = r.data.error || "Could not sign in."; return; }
+  token = r.data.token; me = r.data.name; $("key").value = "";
+  try { sessionStorage.setItem("author-name", $("name").value); } catch (e) {}
+  loadList();
+}
+$("signin").onclick = signIn;
+$("key").addEventListener("keydown", e => { if (e.key === "Enter") signIn(); });
+$("name").addEventListener("keydown", e => { if (e.key === "Enter") $("key").focus(); });
+$("signout").onclick = async () => { if (dirty && !confirm("You have changes that are not saved. Sign out anyway?")) return; await api("/api/logout", {}); token = ""; ex = null; dirty = false; show("signin"); };
+
+// ---------------------------------------------------------------- list
+function reviewBadge(e) {
+  if (e.status === "draft" && e.review === "submitted") return h("span", {class: "badge submitted"}, "Waiting for review");
+  if (e.status === "draft" && e.review_note) return h("span", {class: "badge returned"}, "Sent back");
+  if (e.status === "draft") return h("span", {class: "badge editing"}, "Draft");
+  const label = {published: "Approved", running: "Running", closed: "Closed", results: "Results released"}[e.status] || e.status;
+  return h("span", {class: "badge approved"}, label);
+}
+async function loadList() {
+  const r = await api("/api/exams");
+  if (!r.ok) { toast(r.data.error || "Could not load the exams."); return; }
+  show("list");
+  $("newexam").classList.toggle("hidden", role !== "author");
+  $("listtitle").textContent = role === "author" ? "Your exams" : "Exams to review";
+  const exams = r.data.exams, box = $("listbody");
+  if (role === "invigilator") {
+    const waiting = exams.filter(e => e.status === "draft" && e.review === "submitted");
+    const rest = exams.filter(e => !(e.status === "draft" && e.review === "submitted"));
+    box.replaceChildren(
+      h("div", {class: "card"}, h("h3", {}, "Waiting for your review (" + waiting.length + ")"), table(waiting, true, "Nothing is waiting for review.")),
+      h("div", {class: "card"}, h("h3", {}, "Other exams"), table(rest, true, "No other exams yet.")));
+  } else {
+    box.replaceChildren(h("div", {class: "card"}, exams.length ? table(exams, false) : h("p", {class: "muted"}, "You have no exams yet. Press \"New exam\" to write one or upload a question file.")));
+  }
+}
+function table(rows, showAuthor, empty) {
+  if (!rows.length) return h("p", {class: "muted"}, empty || "");
+  return h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Exam"), showAuthor ? h("th", {}, "Lecturer") : null, h("th", {}, "Questions"), h("th", {}, "Minutes"), h("th", {}, "State"), h("th", {}, "Updated"))),
+    h("tbody", {}, rows.map(e => h("tr", {class: "click", tabindex: 0, onclick: () => openExam(e.id), onkeydown: ev => { if (ev.key === "Enter") openExam(e.id); }},
+      h("td", {}, h("strong", {}, e.title), h("div", {class: "muted"}, e.id)), showAuthor ? h("td", {}, e.author || "(not set)") : null,
+      h("td", {}, e.questions), h("td", {}, e.minutes), h("td", {}, reviewBadge(e)), h("td", {class: "muted"}, when(e.updated))))));
+}
+$("newexam").onclick = () => { ex = {id: "", title: "", minutes: 60, description: "", rules: {}, questions: [], editable: true, review: "editing", status: "draft", review_note: ""}; dirty = false; parsed = null; openEditor(); };
+async function openExam(id) {
+  const r = await api("/api/exam?id=" + encodeURIComponent(id));
+  if (!r.ok) { toast(r.data.error || "Could not open the exam."); return; }
+  ex = r.data; dirty = false; parsed = null; openEditor();
+}
+$("back").onclick = () => { if (dirty && !confirm("You have changes that are not saved. Leave without saving?")) return; ex = null; dirty = false; loadList(); };
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+// ---------------------------------------------------------------- editor
+function mark() { dirty = true; renderBar(); }
+function openEditor() {
+  show("exam");
+  const edit = ex.editable;
+  previewing = false;
+  $("examstatus").replaceChildren(ex.id ? h("span", {class: "muted"}, ex.id + "  "): null, ex.id ? reviewBadge(ex) : h("span", {class: "badge editing"}, "New"));
+  const b = $("banner"); b.replaceChildren();
+  if (ex.review_note && ex.status === "draft" && ex.review === "editing") b.append(h("div", {class: "note bad"}, h("strong", {}, "The invigilator sent this back: "), h("span", {class: "pre"}, ex.review_note)));
+  if (ex.status === "draft" && ex.review === "submitted") b.append(h("div", {class: "note warn"}, role === "author" ? "Submitted on " + when(ex.submitted_at) + ". It is waiting for the invigilator and cannot be changed now." : "Submitted by " + (ex.author || "a lecturer") + " on " + when(ex.submitted_at) + ". Check the questions and the answer key, then approve it or send it back."));
+  if (ex.status !== "draft") b.append(h("div", {class: "note ok"}, ex.status === "published" ? "Approved and ready for the exam day." : "This exam is " + ex.status + "."));
+  for (const id of ["title", "minutes", "desc"]) $(id).disabled = !edit;
+  $("title").value = ex.title; $("minutes").value = ex.minutes; $("desc").value = ex.description || "";
+  $("title").oninput = () => { ex.title = $("title").value; mark(); };
+  $("minutes").oninput = () => { ex.minutes = parseFloat($("minutes").value); mark(); };
+  $("desc").oninput = () => { ex.description = $("desc").value; mark(); };
+  renderRules(edit);
+  $("uploadcard").classList.toggle("hidden", !edit); $("addq").classList.toggle("hidden", !edit);
+  $("reviewbox").classList.toggle("hidden", !(role === "invigilator" && ex.status === "draft" && ex.review === "submitted") && !(role === "invigilator" && ex.status === "published"));
+  $("reviewnote").value = "";
+  $("uploadresult").replaceChildren(); $("problems").replaceChildren();
+  renderQuestions(); renderBar();
+  const showCands = role === "invigilator" && !!ex.id;
+  $("candcard").classList.toggle("hidden", !showCands);
+  if (showCands) loadCands();
+}
+function renderRules(edit) {
+  $("rules").replaceChildren(...RULES.map(([name, label]) => {
+    const v = ex.rules[name], sel = h("select", {id: "rule-" + name, disabled: !edit},
+      h("option", {value: ""}, "Program default"), h("option", {value: "true"}, "On"), h("option", {value: "false"}, "Off"));
+    sel.value = v === true ? "true" : v === false ? "false" : "";
+    sel.onchange = () => { ex.rules[name] = sel.value === "" ? null : sel.value === "true"; mark(); };
+    return h("label", {for: "rule-" + name}, label, sel);
+  }));
+}
+function renderQuestions() {
+  const edit = ex.editable, box = $("questions");
+  $("qheading").textContent = "Questions (" + ex.questions.length + ")";
+  $("previewbtn").textContent = previewing ? "Back to editing" : "Preview";
+  $("previewbtn").classList.toggle("hidden", !edit && role !== "author");
+  if (previewing || !edit) {
+    box.replaceChildren(...ex.questions.map((q, n) => h("div", {class: "q"}, h("div", {class: "head"}, h("strong", {}, (n + 1) + ". " + q.text)),
+      q.options.map((o, i) => h("div", {class: "opt" + ((showAnswers || role === "invigilator" || !edit) && i === q.answer ? " right" : "")}, h("span", {class: "letter"}, "ABCDEFGH"[i]), h("span", {}, o),
+        (showAnswers || role === "invigilator" || !edit) && i === q.answer ? h("strong", {class: "muted"}, "  ✔ right answer") : null)))));
+    if (!ex.questions.length) box.replaceChildren(h("p", {class: "muted"}, "No questions yet."));
+    return;
+  }
+  box.replaceChildren(...ex.questions.map((q, n) => {
+    const card = h("div", {class: "q", id: "q" + n});
+    const text = h("textarea", {"aria-label": "Question " + (n + 1) + " text", placeholder: "Type the question"}); text.value = q.text;
+    text.oninput = () => { q.text = text.value; mark(); };
+    const opts = q.options.map((o, i) => {
+      const input = h("input", {type: "text", "aria-label": "Option " + "ABCDEFGH"[i] + " of question " + (n + 1), maxlength: 500}); input.value = o;
+      input.oninput = () => { q.options[i] = input.value; mark(); };
+      const radio = h("input", {type: "radio", name: "ans" + n, "aria-label": "Option " + "ABCDEFGH"[i] + " is the right answer", checked: q.answer === i, onchange: () => { q.answer = i; mark(); renderQuestions(); }});
+      return h("div", {class: "opt" + (q.answer === i ? " right" : "")}, radio, h("span", {class: "letter"}, "ABCDEFGH"[i]), h("span", {class: "grow"}, input),
+        q.options.length > 2 ? h("button", {class: "btn small", type: "button", "aria-label": "Remove option " + "ABCDEFGH"[i], onclick: () => { q.options.splice(i, 1); if (q.answer === i) q.answer = 0; else if (q.answer > i) q.answer--; mark(); renderQuestions(); }}, "✕") : null);
+    });
+    card.append(h("div", {class: "head"}, h("strong", {}, "Question " + (n + 1)),
+      h("button", {class: "btn small", type: "button", disabled: n === 0, "aria-label": "Move question up", onclick: () => move(n, -1)}, "↑"),
+      h("button", {class: "btn small", type: "button", disabled: n === ex.questions.length - 1, "aria-label": "Move question down", onclick: () => move(n, 1)}, "↓"),
+      h("button", {class: "btn small danger", type: "button", onclick: () => { if (confirm("Delete question " + (n + 1) + "?")) { ex.questions.splice(n, 1); mark(); renderQuestions(); } }}, "Delete")),
+      text, h("p", {class: "muted", style: "margin:8px 0 2px"}, "Choose the right answer with the round button."), ...opts,
+      q.options.length < 8 ? h("button", {class: "btn small", type: "button", onclick: () => { q.options.push(""); mark(); renderQuestions(); }}, "Add an option") : null);
+    return card;
+  }));
+  if (!ex.questions.length) box.replaceChildren(h("p", {class: "muted"}, "No questions yet. Add one, or upload a file above."));
+}
+function move(n, d) { const a = ex.questions; [a[n], a[n + d]] = [a[n + d], a[n]]; mark(); renderQuestions(); }
+$("addq").onclick = () => { ex.questions.push({text: "", options: ["", "", "", ""], answer: 0}); mark(); renderQuestions(); const last = $("q" + (ex.questions.length - 1)); if (last) { last.scrollIntoView({block: "center"}); last.querySelector("textarea").focus(); } };
+$("previewbtn").onclick = () => { previewing = !previewing; if (role === "author") { showAnswers = false; } renderQuestions(); };
+
+// what is wrong with the exam as it stands (checked again by the server)
+function problems() {
+  const out = [];
+  if (!ex.title.trim()) out.push({msg: "The exam needs a title."});
+  if (!(ex.minutes > 0 && ex.minutes <= 600)) out.push({msg: "The time allowed must be between 1 and 600 minutes."});
+  ex.questions.forEach((q, n) => {
+    const opts = q.options.map(o => o.trim());
+    if (!q.text.trim()) out.push({n, msg: "Question " + (n + 1) + " has no text."});
+    else if (opts.some(o => !o)) out.push({n, msg: "Question " + (n + 1) + " has an empty option. Fill it in or remove it."});
+    else if (new Set(opts).size !== opts.length) out.push({n, msg: "Question " + (n + 1) + " has two identical options."});
+  });
+  return out;
+}
+function showProblems(list) {
+  $("problems").replaceChildren(...(list.length ? [h("div", {class: "note bad", role: "alert"}, h("strong", {}, "Fix these first:"), h("ul", {style: "margin:6px 0 0"}, list.map(p => h("li", {}, p.msg))))] : []));
+  document.querySelectorAll(".q").forEach(c => c.classList.remove("invalid"));
+  list.forEach(p => { const c = $("q" + p.n); if (c) c.classList.add("invalid"); });
+  if (list.length) { const first = list.find(p => p.n != null); const target = first ? $("q" + first.n) : $("problems"); if (target) target.scrollIntoView({block: "center"}); }
+}
+async function save(quiet) {
+  if (!ex.editable) return true;
+  const list = problems();
+  if (list.length) { previewing = false; renderQuestions(); showProblems(list); return false; }
+  showProblems([]);
+  const payload = {id: ex.id, title: ex.title.trim(), minutes: ex.minutes, description: ex.description, rules: ex.rules,
+                   questions: ex.questions.map(q => ({text: q.text.trim(), options: q.options.map(o => o.trim()), answer: q.answer}))};
+  const r = await api("/api/exam/save", payload);
+  if (!r.ok) { $("problems").replaceChildren(h("div", {class: "note bad", role: "alert"}, r.data.error || "Could not save.")); $("problems").scrollIntoView({block: "center"}); return false; }
+  const keepPreview = previewing; ex = r.data; dirty = false; previewing = keepPreview;
+  $("examstatus").replaceChildren(h("span", {class: "muted"}, ex.id + "  "), reviewBadge(ex));
+  if (!quiet) toast("Saved."); renderBar(); return true;
+}
+async function submit() {
+  if (!ex.questions.length) { showProblems([{msg: "Add at least one question before you submit."}]); return; }
+  if (!await save(true)) return;
+  if (!confirm("Submit this exam for review?\n\nAfter you submit, you cannot change it unless the invigilator sends it back.")) return;
+  const r = await api("/api/exam/submit", {id: ex.id});
+  if (!r.ok) { toast(r.data.error || "Could not submit."); return; }
+  ex = r.data; dirty = false; toast("Submitted. The invigilator will review it."); openEditor();
+}
+async function removeExam() {
+  if (!confirm("Delete this draft exam? This cannot be undone.")) return;
+  const r = await api("/api/exam/delete", {id: ex.id});
+  if (!r.ok) { toast(r.data.error || "Could not delete."); return; }
+  ex = null; dirty = false; loadList();
+}
+async function review(kind) {
+  const note = $("reviewnote").value.trim();
+  if (kind === "return" && !note) { $("reviewnote").focus(); toast("Write what needs to change, so the lecturer knows."); return; }
+  if (kind === "approve" && !confirm("Approve this exam? It will be published and locked, ready for the exam day.")) return;
+  const r = await api("/api/review/" + kind, {id: ex.id, note});
+  if (!r.ok) { toast(r.data.error || "Could not do that."); return; }
+  toast(kind === "approve" ? "Approved. The exam is ready: python exam_app.py --exam " + ex.id : "Sent back to the lecturer.");
+  ex = null; loadList();
+}
+function renderBar() {
+  if (!ex || $("v-exam").classList.contains("hidden")) return;
+  const k = [];
+  if (role === "author" && ex.editable) {
+    k.push(h("button", {class: "btn primary", onclick: () => save(false)}, "Save"),
+           h("button", {class: "btn", onclick: submit}, "Submit for review"),
+           h("span", {class: "muted grow"}, dirty ? "You have changes that are not saved." : (ex.id ? "All changes saved." : "Not saved yet.")));
+    if (ex.id && !ex.published_at) k.push(h("button", {class: "btn danger", onclick: removeExam}, "Delete draft"));
+  } else if (role === "invigilator" && ex.status === "draft" && ex.review === "submitted") {
+    k.push(h("button", {class: "btn primary", onclick: () => review("approve")}, "Approve"), h("button", {class: "btn", onclick: () => review("return")}, "Send back with a note"));
+  } else if (role === "invigilator" && ex.status === "published") {
+    k.push(h("button", {class: "btn", onclick: () => review("return")}, "Send back for changes"), h("span", {class: "muted"}, "Run it on the exam day: python exam_app.py --exam " + ex.id));
+  } else return setBar(null);
+  setBar(k);
+}
+
+// ---------------------------------------------------------------- upload
+$("file").onchange = async () => {
+  const f = $("file").files[0], box = $("uploadresult"); box.replaceChildren(); parsed = null;
+  if (!f) return;
+  if (f.size > 3_500_000) { box.append(h("div", {class: "note bad"}, "That file is larger than 3.5 MB.")); return; }
+  const text = await f.text();
+  const r = await api("/api/parse", {filename: f.name, text});
+  if (!r.ok) { box.append(h("div", {class: "note bad", role: "alert"}, h("strong", {}, "This file cannot be used. "), r.data.error || "")); return; }
+  parsed = r.data;
+  const d = parsed.details, n = parsed.questions.length;
+  box.append(h("div", {class: "note ok"}, "Found " + n + " question" + (n === 1 ? "" : "s") + " in " + f.name + "." + (d.title ? " Title in the file: \"" + d.title + "\"." : "")),
+    h("div", {class: "row"},
+      h("button", {class: "btn primary", onclick: () => useParsed(false)}, ex.questions.length ? "Replace my questions" : "Use these questions"),
+      ex.questions.length ? h("button", {class: "btn", onclick: () => useParsed(true)}, "Add to my questions") : null,
+      h("button", {class: "btn", onclick: () => { parsed = null; $("file").value = ""; box.replaceChildren(); }}, "Cancel")));
+};
+function useParsed(add) {
+  const d = parsed.details, qs = parsed.questions.map(q => ({text: q.text, options: q.options.slice(), answer: q.answer}));
+  ex.questions = add ? ex.questions.concat(qs) : qs;
+  if (!add) {
+    if (d.title && !ex.title.trim()) ex.title = d.title;
+    if (d.description && !ex.description.trim()) ex.description = d.description;
+    if (d.minutes && !ex.id) ex.minutes = d.minutes;
+    if (d.rules) Object.assign(ex.rules, d.rules);
+  }
+  parsed = null; $("file").value = ""; previewing = false; mark();
+  $("title").value = ex.title; $("minutes").value = ex.minutes; $("desc").value = ex.description || ""; renderRules(true);
+  $("uploadresult").replaceChildren(h("div", {class: "note ok"}, "The questions are in the editor below. Check them, then press Save."));
+  renderQuestions(); $("questions").scrollIntoView({block: "start"});
+}
+function download(name, text, type) { const a = h("a", {href: URL.createObjectURL(new Blob([text], {type})), download: name}); document.body.append(a); a.click(); a.remove(); }
+$("dl-csv").onclick = e => { e.preventDefault(); download("questions_template.csv",
+  "question,A,B,C,D,answer\r\nWhat is 2 + 2?,3,4,5,6,B\r\nWhich of these is a programming language?,Python,Cobra,Viper,Mamba,A\r\n", "text/csv"); };
+$("dl-json").onclick = e => { e.preventDefault(); download("questions_template.json", JSON.stringify({title: "My exam", minutes: 60, questions: [
+  {text: "What is 2 + 2?", options: ["3", "4", "5", "6"], answer: 1}, {text: "Which of these is a programming language?", options: ["Python", "Cobra", "Viper", "Mamba"], answer: 0}]}, null, 2), "application/json"); };
+
+// ---------------------------------------------------------------- candidates (invigilator only)
+let cands = [], candText = "";
+async function loadCands() {
+  $("candresult").replaceChildren(); $("candfile").value = ""; candText = "";
+  const r = await api("/api/candidates?id=" + encodeURIComponent(ex.id));
+  if (!r.ok) { toast(r.data.error || "Could not load the candidates."); return; }
+  showCands(r.data);
+}
+function showCands(d) {
+  cands = d.candidates; const open = !["closed", "results"].includes(d.status);
+  $("candcount").textContent = cands.length;
+  $("candcontrols").classList.toggle("hidden", !open);
+  const box = $("candtable");
+  if (!cands.length) { box.replaceChildren(h("p", {class: "muted"}, open ? "No list yet. The exam will be open: candidates type their name and ID to join." : "No candidates were registered.")); }
+  else box.replaceChildren(h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Name"), h("th", {}, "ID"), h("th", {}, "Access code"), h("th", {}, "State"), h("th", {class: "no-print"}, ""))),
+    h("tbody", {}, cands.map(c => h("tr", {}, h("td", {}, c.name), h("td", {}, c.candidate_id), h("td", {}, h("code", {}, c.code)), h("td", {class: "muted"}, c.status.replace("_", " ")),
+      h("td", {class: "no-print"}, open && c.status !== "submitted" ? h("button", {class: "btn small", type: "button", onclick: () => candAction("newcode", c)}, "New code") : null,
+        " ", open && c.status === "registered" ? h("button", {class: "btn small danger", type: "button", onclick: () => candAction("remove", c)}, "Remove") : null))))));
+}
+async function candAction(kind, c) {
+  if (kind === "remove" && !confirm("Remove " + c.name + " from the list?")) return;
+  if (kind === "newcode" && !confirm("Make a new code for " + c.name + "? The old code stops working.")) return;
+  const r = await api("/api/candidates/" + kind, {id: ex.id, candidate_id: c.candidate_id});
+  if (!r.ok) { toast(r.data.error || "Could not do that."); return; }
+  showCands(r.data); toast(kind === "remove" ? "Removed." : "New code made.");
+}
+$("candfile").onchange = async () => {
+  const f = $("candfile").files[0], box = $("candresult"); box.replaceChildren(); candText = "";
+  if (!f) return;
+  if (f.size > 1_000_000) { box.append(h("div", {class: "note bad"}, "That file is larger than 1 MB.")); return; }
+  candText = await f.text();
+  const r = await api("/api/candidates/parse", {id: ex.id, text: candText});
+  if (!r.ok) { box.append(h("div", {class: "note bad", role: "alert"}, r.data.error || "This file cannot be used.")); candText = ""; return; }
+  const names = r.data.candidates.slice(0, 3).map(c => c.name || "(no name)").join(", ");
+  box.append(h("div", {class: "note ok"}, "Found " + r.data.count + " candidate" + (r.data.count === 1 ? "" : "s") + ": " + names + (r.data.count > 3 ? " ..." : "") + "."),
+    h("div", {class: "row"}, h("button", {class: "btn primary", type: "button", onclick: registerFile}, "Register them"),
+      h("button", {class: "btn", type: "button", onclick: () => { candText = ""; $("candfile").value = ""; box.replaceChildren(); }}, "Cancel")));
+};
+async function registerFile() {
+  const r = await api("/api/candidates/import", {id: ex.id, text: candText});
+  if (!r.ok) { $("candresult").replaceChildren(h("div", {class: "note bad", role: "alert"}, h("strong", {}, "Nobody was registered. "), r.data.error || "")); return; }
+  $("candresult").replaceChildren(); $("candfile").value = ""; candText = ""; showCands(r.data);
+  toast("Registered " + r.data.added + " candidate" + (r.data.added === 1 ? "" : "s") + ".");
+}
+$("candadd").onclick = async () => {
+  const name = $("candname").value.trim();
+  if (!name) { $("candname").focus(); toast("Type the candidate's name."); return; }
+  const r = await api("/api/candidates/add", {id: ex.id, name, candidate_id: $("candid").value.trim()});
+  if (!r.ok) { toast(r.data.error || "Could not add."); return; }
+  $("candname").value = ""; $("candid").value = ""; showCands(r.data); toast("Added.");
+};
+$("candname").addEventListener("keydown", e => { if (e.key === "Enter") $("candadd").click(); });
+$("candid").addEventListener("keydown", e => { if (e.key === "Enter") $("candadd").click(); });
+const csvCell = v => /[",\r\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+$("candcsv").onclick = () => {
+  if (!cands.length) { toast("There are no candidates yet."); return; }
+  download("codes_" + ex.id + ".csv", "name,id,code,status\r\n" + cands.map(c => [c.name, c.candidate_id, c.code, c.status].map(csvCell).join(",")).join("\r\n") + "\r\n", "text/csv");
+};
+$("candprint").onclick = () => { if (!cands.length) { toast("There are no candidates yet."); return; } window.print(); };
+$("candtpl").onclick = e => { e.preventDefault(); download("candidates_template.csv", "name,id\r\nAda Lovelace,A123\r\nBola Ahmed,B456\r\n", "text/csv"); };
+
+// ---------------------------------------------------------------- start
+(function init() {
+  try { $("name").value = sessionStorage.getItem("author-name") || ""; } catch (e) {}
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get("role") === "invigilator" || hash.get("role") === "author") chooseRole(hash.get("role"));
+  if (hash.get("key")) { $("key").value = hash.get("key"); history.replaceState(null, "", location.pathname); if (role === "invigilator") signIn(); }
+})();
+</script>
+</body>
+</html>

@@ -2,19 +2,23 @@
 exam_app.py - the exam: 15 multiple-choice questions in the browser, with the webcam monitor
 running next to it.
 
-Install:  pip install opencv-python mediapipe numpy      (nothing else: the web part is standard Python)
-Run:      python exam_app.py                 opens http://127.0.0.1:8765 in your browser
-          python exam_app.py --no-camera     exam only, no webcam (fallback / for writing questions)
+Install:  pip install opencv-python mediapipe numpy cryptography
+Run:      python exam_app.py                 candidates open the printed https:// address in THEIR browsers (nothing is
+                                             installed on their computers); this computer runs the exam and analyses every
+                                             camera; the invigilator console opens here by itself.
+                                             No candidates registered: they type a name and an ID (a test run; a names CSV
+                                             is written). Candidates registered: each types a personal access code.
+          python exam_app.py --local         the earlier one-computer mode: the exam page and the webcam on this computer
+          python exam_app.py --no-camera     (also one computer) exam only, no webcam (fallback / for writing questions)
           python exam_app.py --show-gaze     also draw the candidate's gaze point on their page (demo)
           python exam_app.py --no-gaze       skip the gaze calibration / look-away alert
           python exam_app.py --no-invigilator-window   do not open the invigilator console by itself
           python exam_app.py --questions my_questions.json --minutes 30 --port 9000
           python exam_app.py --exam EX-7K3QMD         run an exam kept in the exam records (see exams.py)
 
-Many candidates in their browsers, nothing installed on their computers (this computer does all the work):
-          python exam_app.py --exam EX-7K3QMD --serve   candidates open the printed https:// address, type their personal
-                                                         access code, allow the camera, and sit the exam. Register the
-                                                         candidates first:  python exams.py candidates EX-7K3QMD import list.csv
+Candidates with personal access codes (register them first):
+          python exams.py candidates EX-7K3QMD import list.csv
+          python exam_app.py --exam EX-7K3QMD            --demo forces the name-and-ID entry even when candidates are registered
 
 A room of candidates (one invigilator, many candidate computers on the same network):
           python exam_app.py --hub                       on the invigilator's computer: prints the room code and the
@@ -53,6 +57,8 @@ def parse_args(argv=None):
                    help="do not open the invigilator console by myself (the link is still printed)")
     p.add_argument("--no-gaze", action="store_true", help="skip the gaze calibration and the look-away alert")
     p.add_argument("--show-gaze", action="store_true", help="draw the candidate's gaze point on their page (demo)")
+    p.add_argument("--local", action="store_true",
+                   help="one computer: the exam page and the webcam on this same computer (the earlier mode, not the default)")
     p.add_argument("--serve", action="store_true",
                    help="serve the exam to many candidates in their browsers over HTTPS (needs registered candidates)")
     p.add_argument("--demo", action="store_true",
@@ -65,6 +71,9 @@ def parse_args(argv=None):
     p.add_argument("--code", help="the room code the invigilator's computer printed (with --report-to)")
     p.add_argument("--label", help="a name for this computer in the invigilator's grid (default: the computer's name)")
     args, _ = p.parse_known_args(argv)
+    # The main way to run an exam is browser-only candidates served from this computer. The older modes are asked for.
+    if not (args.local or args.hub or args.report_to or args.no_camera):
+        args.serve = True
     return args
 
 
@@ -141,15 +150,11 @@ def build(args):
     if args.serve:
         if args.hub or args.report_to:
             raise ExamChoiceError("--serve cannot be combined with --hub or --report-to.")
-        if args.demo:
-            import os
-            names = os.path.join(cfg.BASE_DIR, f"candidates_{exam.id}.csv")
-            from examapp.multi import MultiHost
-            return MultiHost(exam, store, minutes=args.minutes or None, open_join=True, names_file=names), None
-        if not store.list_candidates(exam.id):
-            raise ExamChoiceError(f"No candidates are registered for {exam.id}. Register them first, for example:\n"
-                                  f"    python exams.py candidates {exam.id} import list.csv      (a CSV with name and id)")
         from examapp.multi import MultiHost
+        if args.demo or not store.list_candidates(exam.id):
+            import os                    # nobody registered: candidates type a name and an ID, and the names are written to a CSV
+            names = os.path.join(cfg.BASE_DIR, f"candidates_{exam.id}.csv")
+            return MultiHost(exam, store, minutes=args.minutes or None, open_join=True, names_file=names), None
         return MultiHost(exam, store, minutes=args.minutes or None), None
     if args.no_gaze:
         cfg.EXAM_GAZE = False
@@ -196,8 +201,9 @@ def serve_many(app, args):
     print(f"  Registered candidates: {sum(counts.values())}  ({counts.get('submitted', 0)} submitted, "
           f"{counts.get('in_progress', 0)} marked in progress)")
     if app.open_join:
-        print("  DEMO MODE: no access codes. Anyone on the network who opens the address can join by typing a name and an ID.")
+        print("  NO ACCESS CODES: anyone on the network who opens the address can join by typing a name and an ID.")
         print(f"  Who joined is written to: {app.names_file}")
+        print(f"  (To require personal codes instead, register the candidates on the invigilator page of python test_quest.py, or: python exams.py candidates {app.exam_id} import list.csv)")
         print("  Candidates open one of these addresses in their browser:")
     else:
         print("  Candidates open one of these addresses in their browser (they type their own access code):")
