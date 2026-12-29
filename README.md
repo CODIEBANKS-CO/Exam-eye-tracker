@@ -598,6 +598,24 @@ exam window. Face recognition is less accurate for some groups and in poor light
 `ID_MATCH_THRESHOLD` on your own candidates and treat a mismatch as a reason for a person to
 look, never as proof.
 
+## Tests
+
+The automatic checks live in `tests/`. Run them from the project folder:
+
+    python tests/run_all.py                 every test file, one line each
+    python tests/run_all.py store multi     only the named ones (tests/test_store.py, tests/test_multi.py)
+
+The ones that drive a real Chromium (`author_ui`, `browser`, `ten_browsers`, `demo`) need `pip install playwright` and
+`playwright install chromium`; without them the runner skips those and says so. The face model is replaced by a stand-in in
+these tests, so they check the logic, the pages and the server, not how well the real face model sees real people.
+
+## Who can reach what
+
+The invigilator's page and requests (`/admin`, `/api/admin/...`) answer only on the local listener of `exam_app.py`
+(`http://127.0.0.1:8765`), not on the candidates' address. In `test_quest.py` the invigilator's sign-in, review and candidate
+requests answer only on the local review page (`http://127.0.0.1:8770`), not on the lecturers' address (the lecturer page there
+says the invigilator signs in on the exam computer). `tests/test_security.py` checks both.
+
 ## Not verified yet
 
 The author and review page (`test_quest.py`) was tested in a real Chromium over HTTPS, with a lecturer and an invigilator signed in together, and an approved exam was then started with `exam_app.py --exam`. It has not been used from a second real computer yet: check the firewall (port 8444) and the printed address first.

@@ -57,7 +57,7 @@ def main(argv=None):
         from examapp.tls import make_cert
         tls = make_cert(os.path.join(cfg.BASE_DIR, "cert"), lan_addresses())
     try:
-        public = authorapp.serve(app, "0.0.0.0", port, tls=tls)
+        public = authorapp.serve(app, "0.0.0.0", port, tls=tls, lecturers_only=True)
         local = authorapp.serve(app, "127.0.0.1", args.local_port or cfg.AUTHOR_LOCAL_PORT)
     except OSError as e:
         print(f"Cannot start on port {port} or {args.local_port or cfg.AUTHOR_LOCAL_PORT}: {e}. Try --port 9444.")

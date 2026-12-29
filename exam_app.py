@@ -187,7 +187,7 @@ def serve_many(app, args):
         from examapp.tls import make_cert
         tls = make_cert(os.path.join(cfg.BASE_DIR, "cert"), lan_addresses())
     try:
-        public = serve(app, "0.0.0.0", port, tls=tls)
+        public = serve(app, "0.0.0.0", port, tls=tls, admin=False)
         local = serve(app, "127.0.0.1", cfg.EXAM_PORT)
     except OSError as e:
         print(f"Cannot start on port {port} or {cfg.EXAM_PORT}: {e}. Try --port 9443.")

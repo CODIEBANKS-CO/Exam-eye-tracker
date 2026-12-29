@@ -406,10 +406,20 @@ def make_handler(app, https):
             origin = self.headers.get("Origin")
             return not origin or origin == f"{'https' if https else 'http'}://{self.headers.get('Host', '')}"
 
+        def _invigilator_only(self, path, body=None):
+            """On the listener open to the network (the lecturers') the invigilator's requests are refused."""
+            if not self.server.lecturers_only:
+                return False
+            if path.startswith("/api/candidates") or path.startswith("/api/review/"):
+                return True
+            return path == "/api/login" and isinstance(body, dict) and body.get("role") == "invigilator"
+
         def do_GET(self):
             if not self._allowed_host():
                 return self._send(403, {"error": "Forbidden"})
             parts = urlsplit(self.path)
+            if self._invigilator_only(parts.path):
+                return self._send(404, {"error": "Unknown request"})
             if parts.path.startswith("/api/"):
                 params = {k: v[0] for k, v in parse_qs(parts.query).items()}
                 status, payload = app.handle("GET", parts.path, params, self.client_address[0], self.headers.get("X-Token", ""))
@@ -432,14 +442,20 @@ def make_handler(app, https):
                     raise ValueError
             except ValueError:
                 return self._refuse(400, {"error": "Bad request"})
+            if self._invigilator_only(parts.path, body):
+                if parts.path == "/api/login":
+                    return self._send(403, {"error": "The invigilator signs in on the exam computer itself."})
+                return self._send(404, {"error": "Unknown request"})
             status, payload = app.handle("POST", parts.path, body, self.client_address[0], self.headers.get("X-Token", ""))
             self._send(status, payload)
     return Handler
 
 
-def serve(app, host, port, tls=None):
-    """Create the author/review web server (not yet running)."""
+def serve(app, host, port, tls=None, lecturers_only=False):
+    """Create the author/review web server (not yet running). `lecturers_only=True` is for the listener open to the
+    network: the invigilator's sign-in, review and candidate requests are refused there."""
     server = QuietServer((host, port), make_handler(app, bool(tls)))
+    server.lecturers_only = lecturers_only
     if tls:
         from .tls import server_context
         server.socket = server_context(*tls).wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)

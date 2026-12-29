@@ -562,6 +562,8 @@ class QuietServer(ThreadingHTTPServer):
     """A browser closing its page, or a failed certificate check, is normal: say nothing. Anything else is shown."""
     daemon_threads = True
     https = False
+    lecturers_only = False   # the author app's network listener sets this
+    admin = True      # False on the listener that candidates reach: it never serves the invigilator's page or requests
 
     def handle_error(self, request, client_address):
         if isinstance(sys.exc_info()[1], (ConnectionError, ssl.SSLError, TimeoutError)):
@@ -636,11 +638,17 @@ def make_handler(app):
             host = self.headers.get("Host", "")
             return origin == f"{'https' if self.server.https else 'http'}://{host}"
 
+        def _admin_blocked(self, path):
+            """The invigilator's page and requests answer only on the listener that is open to this computer alone."""
+            return not self.server.admin and (path in ("/admin", "/invigilator") or path.startswith("/api/admin/"))
+
         def do_GET(self):
             if not self._allowed_host():
                 return self._send(403, {"error": "Forbidden"})
             parts = urlsplit(self.path)
             path, query = parts.path, parse_qs(parts.query)
+            if self._admin_blocked(path):
+                return self._send(404, {"error": "Not found"})
             token = self.headers.get("X-Admin-Token", "")
             if path == "/api/cal/frame":
                 data = app.calibration_frame(query.get("token", [""])[0])
@@ -693,6 +701,8 @@ def make_handler(app):
             if not self._allowed_origin():
                 return self._refuse(403, {"error": "Forbidden"})
             parts = urlsplit(self.path)
+            if self._admin_blocked(parts.path):
+                return self._refuse(404, {"error": "Not found"})
             if parts.path.startswith("/api/hub/"):
                 return self._hub_post(parts)
             if parts.path == "/api/frame":
@@ -743,9 +753,11 @@ def make_handler(app):
     return Handler
 
 
-def serve(app, host=None, port=None, tls=None):
-    """Create the HTTP server (not yet running). `tls` is (certificate file, key file) to serve HTTPS."""
+def serve(app, host=None, port=None, tls=None, admin=True):
+    """Create the HTTP server (not yet running). `tls` is (certificate file, key file) to serve HTTPS.
+    `admin=False` is for the listener open to the network: it refuses the invigilator's page and requests."""
     server = QuietServer((host or cfg.EXAM_HOST, cfg.EXAM_PORT if port is None else port), make_handler(app))
+    server.admin = admin
     if tls:
         from .tls import server_context
         server.socket = server_context(*tls).wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
